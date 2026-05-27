@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 資料庫
+  postgres:
+    image: postgres:15-alpine
+    container_name: cs-postgres
+    environment:
+      POSTGRES_USER: customer_service
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: customer_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - cs-network
+
+  # AI 客服 API
+  api:
+    build: .
+    container_name: cs-api
+    environment:
+      DATABASE_URL: postgresql://customer_service:password123@postgres:5432/customer_service
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+    networks:
+      - cs-network
+    volumes:
+      - ./:/app
+
+  # Redis (可選，用於快取與會話)
+  redis:
+    image: redis:7-alpine
+    container_name: cs-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - cs-network
+
+volumes:
+  postgres_data:
+
+networks:
+  cs-network:
+    driver: bridge
